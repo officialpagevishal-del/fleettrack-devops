@@ -1,0 +1,52 @@
+{
+  "uid": "fleettrack-overview",
+  "title": "FleetTrack Operations Dashboard",
+  "tags": ["fleettrack", "devops", "monitoring"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Known Vehicles",
+      "type": "stat",
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "fleettrack-prom"},
+      "targets": [{"expr": "fleettrack_vehicles_known", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "title": "Telemetry Ingested / sec",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "fleettrack-prom"},
+      "targets": [{"expr": "rate(fleettrack_telemetry_ingested_total[5m])", "legendFormat": "Telemetry/sec", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "title": "Overspeed Alerts / sec",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "fleettrack-prom"},
+      "targets": [{"expr": "rate(fleettrack_overspeed_alerts_total[5m])", "legendFormat": "Alerts/sec", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "title": "Total Telemetry Received",
+      "type": "stat",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "fleettrack-prom"},
+      "targets": [{"expr": "fleettrack_telemetry_ingested_total", "refId": "A"}]
+    },
+    {
+      "id": 5,
+      "title": "Total Overspeed Events",
+      "type": "stat",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "datasource": {"type": "prometheus", "uid": "fleettrack-prom"},
+      "targets": [{"expr": "fleettrack_overspeed_alerts_total", "refId": "A"}]
+    }
+  ]
+}

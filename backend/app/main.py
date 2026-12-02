@@ -1,4 +1,4 @@
-import json, os, threading, time
+import asyncio, json, os, threading, time
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect
@@ -16,6 +16,7 @@ ONLINE = Gauge("fleettrack_vehicles_known", "Vehicles with a latest record")
 OVERSPEED = Counter("fleettrack_overspeed_alerts_total", "Overspeed alerts generated")
 clients: set[WebSocket] = set()
 latest_cache: dict[str, dict] = {}
+MAIN_LOOP: asyncio.AbstractEventLoop | None = None
 
 async def broadcast(payload: dict):
     dead=[]
@@ -51,6 +52,8 @@ def ingest(data: TelemetryIn, db: Session):
              "latitude":vehicle.latitude,"longitude":vehicle.longitude,"speed_kph":vehicle.speed_kph,
              "ignition_on":vehicle.ignition_on,"last_seen":vehicle.last_seen.isoformat() if vehicle.last_seen else None}
     latest_cache[vehicle.id]=payload
+    if MAIN_LOOP and MAIN_LOOP.is_running():
+        asyncio.run_coroutine_threadsafe(broadcast(payload), MAIN_LOOP)
     return payload
 
 def mqtt_worker():
@@ -72,9 +75,12 @@ def mqtt_worker():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global MAIN_LOOP
+    MAIN_LOOP = asyncio.get_running_loop()
     Base.metadata.create_all(bind=engine)
     thread=threading.Thread(target=mqtt_worker, daemon=True); thread.start()
     yield
+    MAIN_LOOP = None
 app=FastAPI(title="FleetTrack API", version="1.0.0", lifespan=lifespan)
 origins=[x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:8080").split(",")]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False, allow_methods=["GET","POST"], allow_headers=["Content-Type","Authorization"])
